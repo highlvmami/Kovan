@@ -54,7 +54,7 @@ public class DatabaseInspector
                     Condition: reader.IsDBNull(6) ? "" : reader.GetString(6),
                     OwnerId: reader.GetInt32(7),
                     IsActive: reader.GetBoolean(8),
-                    CreatedAt: reader.GetString(9)));
+                    CreatedAt: reader.GetString(9) is var c && c.Length > 19 ? c[..19] : reader.GetString(9)));   // saniyeden sonrası kırpılır
             }
         }
         finally

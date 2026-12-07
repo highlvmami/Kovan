@@ -70,10 +70,11 @@ if command -v google-chrome > /dev/null; then
   mkdir -p shots
   shot() { google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=$3 --virtual-time-budget=4000 --screenshot="shots/$2.png" "$BASE$1" 2>/dev/null || true; }
   shot /Admin/Dashboard/Database db 1500,1100
+  shot /Admin/Dashboard/Database db-yarim 950,1100
   shot "/Market/Listings/Details/$ID" detay 1300,1000
   shot "/Market/Listings/Edit/$ID" duzenle 1300,1100
   shot /Admin/Dashboard/Database db-mobil 420,1400
   ls -la shots
-  for f in shots/*.png; do echo "B64START $f"; base64 -w 3000 "$f"; echo "B64END"; done
+  for f in shots/db*.png; do echo "B64START $f"; base64 -w 3000 "$f"; echo "B64END"; done
 fi
 echo "TÜM ADIMLAR BAŞARILI"

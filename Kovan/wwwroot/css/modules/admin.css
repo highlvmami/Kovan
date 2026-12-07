@@ -146,3 +146,8 @@
 .kind-update .kv-db-kind { background: var(--kv-honey-dark); }
 .kind-delete .kv-db-kind { background: var(--kv-danger); }
 .kv-db-log li.kv-muted { background: transparent; border: none; }
+.kv-db-container { max-width: 1700px; padding-left: 1.5rem; padding-right: 1.5rem; }
+.kv-db-table { font-size: .78rem; }
+.kv-db-table th, .kv-db-table td { white-space: nowrap; }
+.kv-db-table td:nth-child(2) { white-space: normal; min-width: 160px; }
+@media (max-width: 1399.98px) { .kv-db-log-panel { max-height: 300px; } }

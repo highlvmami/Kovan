@@ -16,7 +16,7 @@
 <partial name="_PageHeader" model='new PageHeaderViewModel { Title = "Canlı Veritabanı", Subtitle = "Market ilanlarının veritabanındaki hâli. Ekle, düzenle, sil; değişiklik burada anında görünür.", Icon = "bi-database", ModuleName = "Yönetim" }' />
 
 <section class="kv-section">
-    <div class="container-xxl">
+    <div class="container-fluid kv-db-container">
         <div class="kv-admin-nav mb-4">
             <a asp-action="Index"><i class="bi bi-speedometer2"></i> Pano</a>
             <a asp-action="Users"><i class="bi bi-people"></i> Kullanıcılar</a>
@@ -51,7 +51,7 @@
 
         <div class="row g-4">
             <!-- SOL: tablo -->
-            <div class="col-xl-8">
+            <div class="col-xxl-9">
                 <div class="kv-panel p-0 overflow-hidden">
                     <div class="kv-db-sql"><span>SQL</span> <code>@Model.SelectSql</code></div>
                     <div class="table-responsive">
@@ -82,7 +82,8 @@
             </div>
 
             <!-- SAĞ: SQL günlüğü -->
-            <div class="col-xl-4">
+            @* Yarım ekranda (yan yana pencere) günlük tablonun ÜSTÜNDE görünsün *@
+            <div class="col-xxl-3 order-first order-xxl-last">
                 <div class="kv-panel kv-db-log-panel">
                     <h2 class="h6 mb-3"><i class="bi bi-terminal"></i> Veritabanına giden son komutlar</h2>
                     <ol class="kv-db-log" id="dbLog"></ol>
