@@ -29,4 +29,16 @@ public interface IListingService
     /// Market listesi, ana sayfa, profil ve "Son ilanlar" ViewComponent'inde görünür.
     /// </summary>
     Task<Listing> AddAsync(Listing listing);
+
+    /// <summary>
+    /// [CRUD - GÜNCELLEME] Var olan ilanı günceller. İlan bulunamazsa false döner.
+    /// Market/Listings/Edit formundan gelen veri buradan geçer (SQL: UPDATE Listings ...).
+    /// </summary>
+    Task<bool> UpdateAsync(Listing listing);
+
+    /// <summary>
+    /// [CRUD - SİLME] İlanı veritabanından siler. İlan bulunamazsa false döner.
+    /// İlan detayındaki "Sil" butonu buraya gelir (SQL: DELETE FROM Listings ...).
+    /// </summary>
+    Task<bool> DeleteAsync(int id);
 }

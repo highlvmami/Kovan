@@ -1,4 +1,6 @@
 using Kovan.Core.Interfaces;
+using Kovan.Data;
+using Kovan.Data.SqlLog;
 
 namespace Kovan.Areas.Admin.Models;
 
@@ -22,4 +24,13 @@ public class AdminUserRowViewModel
     public string Department { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public double TrustScore { get; set; }
+}
+
+/// <summary>[VERİTABANI] Admin/Dashboard/Database: canlı veritabanı görünümü.</summary>
+public class DatabaseViewModel
+{
+    public string DatabasePath { get; set; } = string.Empty;
+    public string SelectSql { get; set; } = string.Empty;
+    public List<DbListingRow> Rows { get; set; } = new();
+    public List<SqlLogEntry> Log { get; set; } = new();
 }

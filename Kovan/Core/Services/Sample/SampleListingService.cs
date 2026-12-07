@@ -67,6 +67,22 @@ public class SampleListingService : IListingService
         return Task.FromResult(listing);
     }
 
+    public Task<bool> UpdateAsync(Listing listing)
+    {
+        var existing = _store.Listings.FirstOrDefault(l => l.Id == listing.Id);
+        if (existing is null) return Task.FromResult(false);
+        ListingMapper.CopyEditableFields(listing, existing);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> DeleteAsync(int id)
+    {
+        lock (_store.Listings)
+        {
+            return Task.FromResult(_store.Listings.RemoveAll(l => l.Id == id) > 0);
+        }
+    }
+
     public Task<IReadOnlyList<string>> GetCourseCodesAsync()
     {
         IReadOnlyList<string> result = _store.Listings

@@ -1,5 +1,5 @@
 @* ===== [VIEW] İlan detayı · Controller: ListingsController → Details(id) · Adres: /Market/Listings/Details/1 ===== *@
-@* MARKET – İLAN DETAYI: türüne göre (ödünç / satış / artırma) farklı aksiyon kutusu gösterilir *@
+@* MARKET – İLAN DETAYI: türüne göre (ödünç / satış / artırma) farklı aksiyon kutusu gösterilir. [CRUD] Düzenle / Sil butonları buradadır. *@
 @model ListingDetailsViewModel
 @{
     ViewData["Title"] = Model.Card.Title;
@@ -76,6 +76,16 @@
                             <button class="btn kv-btn-primary w-100" disabled><i class="bi bi-chat-dots"></i> Satıcıya Yaz (Faz 3)</button>
                             break;
                     }
+
+                    @* ===== [CRUD] Düzenle (UPDATE) ve Sil (DELETE) butonları ===== *@
+                    <div class="kv-crud-actions">
+                        <a class="btn kv-btn-outline" asp-action="Edit" asp-route-id="@Model.Card.Id"><i class="bi bi-pencil-square"></i> Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@Model.Card.Id" method="post"
+                              onsubmit="return confirm('Bu ilan veritabanından kalıcı olarak silinecek. Emin misin?');">
+                            <button type="submit" class="btn kv-btn-danger"><i class="bi bi-trash3"></i> Sil</button>
+                        </form>
+                        <a class="btn kv-btn-ghost" asp-area="Admin" asp-controller="Dashboard" asp-action="Database" target="kovan-db" title="Canlı veritabanını yeni sekmede aç"><i class="bi bi-database"></i></a>
+                    </div>
 
                     <hr />
                     <a class="kv-owner" asp-area="" asp-controller="Profile" asp-action="Index" asp-route-id="@Model.OwnerId">

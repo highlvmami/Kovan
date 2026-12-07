@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Kovan.Areas.Market.Controllers;
 
-// ===== [CONTROLLER] ListingsController · Adres: /Market · View'ları: Index, Details, Create (Areas/Market/Views/Listings/) =====
+// ===== [CONTROLLER] ListingsController · Adres: /Market · View'ları: Index, Details, Create, Edit (Areas/Market/Views/Listings/) · CRUD: Create / Edit / Delete =====
 /// <summary>
 /// MARKET MODÜLÜ – İlanlar
 /// [Area("Market")] etiketi bu controller'ın Areas/Market klasörüne ait olduğunu söyler.
@@ -68,7 +68,7 @@ public class ListingsController : Controller
     // [CONTROLLER → VIEW] Create() action'ı → Areas/Market/Views/Listings/Create.cshtml sayfasını döndürür
     public IActionResult Create() => View(new ListingCreateViewModel());
 
-    // POST: /Market/Listings/Create
+    // [CRUD - EKLEME]  POST: /Market/Listings/Create → INSERT INTO "Listings" ...
     // Formdaki alanlar model binding ile ListingCreateViewModel'e dolar.
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -92,7 +92,53 @@ public class ListingsController : Controller
         });
 
         // PRG (Post-Redirect-Get): sayfa yenilenince form tekrar gönderilmesin.
-        TempData["Info"] = "İlanın yayınlandı! Market listesinde, ana sayfada ve profilinde de görünüyor.";
+        TempData["Info"] = $"İlanın yayınlandı (#{listing.Id})! Veritabanına eklendi (INSERT); Market listesinde, ana sayfada ve profilinde de görünüyor.";
         return RedirectToAction(nameof(Details), new { id = listing.Id });
+    }
+
+    // =====================================================================
+    // [CRUD - GÜNCELLEME]  GET: /Market/Listings/Edit/3 → "İlanı Düzenle" formu (dolu gelir)
+    // [CONTROLLER → VIEW] Edit() action'ı → Areas/Market/Views/Listings/Edit.cshtml sayfasını döndürür
+    // =====================================================================
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var listing = await _listings.GetByIdAsync(id);
+        if (listing is null) return NotFound();
+        return View(ListingEditViewModel.FromEntity(listing));
+    }
+
+    // [CRUD - GÜNCELLEME]  POST: /Market/Listings/Edit/3 → UPDATE "Listings" SET ... WHERE "Id" = 3
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, ListingEditViewModel model)
+    {
+        if (id != model.Id) return BadRequest();
+        if (!ModelState.IsValid) return View(model);
+
+        var updated = await _listings.UpdateAsync(model.ToUpdatedEntity());
+        if (!updated) return NotFound();
+
+        TempData["Info"] = $"İlan #{id} güncellendi. Değişiklik veritabanına yazıldı (UPDATE).";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // =====================================================================
+    // [CRUD - SİLME]  POST: /Market/Listings/Delete/3 → DELETE FROM "Listings" WHERE "Id" = 3
+    // Silme, GET ile değil POST + AntiForgeryToken ile yapılır (link ile yanlışlıkla silinmesin).
+    // =====================================================================
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id, string? returnUrl)
+    {
+        var listing = await _listings.GetByIdAsync(id);
+        if (listing is null) return NotFound();
+
+        await _listings.DeleteAsync(id);
+
+        TempData["Info"] = $"\"{listing.Title}\" (#{id}) silindi. Kayıt veritabanından kaldırıldı (DELETE).";
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl);
+        return RedirectToAction(nameof(Index));
     }
 }

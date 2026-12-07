@@ -90,3 +90,59 @@
     .kv-table td::before { content: attr(data-label); font-weight: 600; font-size: .78rem; color: var(--kv-muted); }
     .kv-bars { height: 180px; }
 }
+
+/* ==========================================================================
+   [VERİTABANI] CANLI VERİTABANI SAYFASI (/Admin/Dashboard/Database)
+   ========================================================================== */
+.kv-db-info { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; }
+.kv-db-info-item { display: flex; flex-direction: column; min-width: 0; }
+.kv-db-info-item small { color: var(--kv-muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+.kv-db-info-item i { color: var(--kv-honey-dark); }
+.kv-db-path { font-size: .8rem; color: var(--kv-dark); word-break: break-all; background: var(--kv-cream); padding: .2rem .5rem; border-radius: 6px; }
+
+.kv-live-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--kv-success); vertical-align: middle; }
+.kv-live-dot.offline { background: var(--kv-danger); }
+.kv-live-dot.pulse { animation: kvPulse .8s ease-out; }
+@keyframes kvPulse {
+    0% { box-shadow: 0 0 0 0 rgba(46, 158, 106, .7); }
+    100% { box-shadow: 0 0 0 10px rgba(46, 158, 106, 0); }
+}
+
+.kv-db-sql { background: #1d1f24; color: #cfd3dc; padding: .6rem 1rem; font-size: .78rem; display: flex; gap: .6rem; align-items: baseline; }
+.kv-db-sql span { color: var(--kv-honey); font-weight: 600; }
+.kv-db-sql code { color: #cfd3dc; white-space: normal; }
+
+.kv-db-table { font-size: .82rem; }
+.kv-db-table td { padding: .55rem .75rem; }
+.kv-db-table td:nth-child(2) { max-width: 260px; }
+.kv-null { color: #b0b3ba; font-style: italic; font-size: .75rem; }
+
+.kv-db-table tr.row-new td { background: #DFF5E9 !important; animation: kvFlash 1s ease-out; }
+.kv-db-table tr.row-changed td.cell-changed { background: var(--kv-honey-light) !important; font-weight: 600; animation: kvFlash 1s ease-out; }
+.kv-db-table tr.row-deleted td { background: #FBE2E1 !important; color: var(--kv-danger); text-decoration: line-through; }
+@keyframes kvFlash { 0% { filter: brightness(.85); } 100% { filter: none; } }
+
+.kv-db-legend { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-left: .3rem; }
+.kv-db-legend.new { background: #BDE8D1; }
+.kv-db-legend.changed { background: var(--kv-honey-light); }
+.kv-db-legend.deleted { background: #F5C2C0; }
+
+.kv-db-act { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: none; background: var(--kv-honey-soft); color: var(--kv-dark); text-decoration: none; }
+.kv-db-act:hover { background: var(--kv-honey); color: var(--kv-dark); }
+.kv-db-act.danger { background: #FBE2E1; color: var(--kv-danger); }
+.kv-db-act.danger:hover { background: var(--kv-danger); color: #fff; }
+
+.kv-db-log-panel { max-height: 640px; overflow-y: auto; }
+.kv-db-log { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .6rem; }
+.kv-db-log li { border-left: 4px solid var(--kv-border); background: #1d1f24; border-radius: 8px; padding: .55rem .7rem; }
+.kv-db-log li.kind-insert { border-left-color: var(--kv-success); }
+.kv-db-log li.kind-update { border-left-color: var(--kv-honey); }
+.kv-db-log li.kind-delete { border-left-color: var(--kv-danger); }
+.kv-db-log code { color: #cfd3dc; font-size: .74rem; white-space: pre-wrap; word-break: break-word; display: block; }
+.kv-db-log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .3rem; }
+.kv-db-log-head small { color: #8b8f99; }
+.kv-db-kind { font-weight: 700; font-size: .72rem; padding: .1rem .5rem; border-radius: 999px; color: #fff; }
+.kind-insert .kv-db-kind { background: var(--kv-success); }
+.kind-update .kv-db-kind { background: var(--kv-honey-dark); }
+.kind-delete .kv-db-kind { background: var(--kv-danger); }
+.kv-db-log li.kv-muted { background: transparent; border: none; }
