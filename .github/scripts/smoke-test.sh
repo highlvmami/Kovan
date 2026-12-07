@@ -45,7 +45,7 @@ curl -fs "$BASE/Market?type=Auction&search=smoke" > /tmp/m.html; grep -q "Smoke 
 echo "== SİLME (DELETE)"
 T=$(token "/Market/Listings/Details/$ID")
 curl -fs -o /dev/null -c "$JAR" -b "$JAR" -X POST "$BASE/Market/Listings/Delete/$ID" --data-urlencode "__RequestVerificationToken=$T"
-rows > /dev/null; if grep -q "Smoke Test Kitap" /tmp/rows.json; then echo "HATA: ilan silinmedi"; exit 1; fi
+rows > /dev/null; if grep -q "\"title\":\"Smoke Test Kitap" /tmp/rows.json; then echo "HATA: ilan silinmedi"; exit 1; fi
 echo "OK: ilan veritabanından silindi"
 expect '"kind":"DELETE"' "SQL günlüğünde DELETE var"
 test "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/Market/Listings/Details/$ID")" = "404" || { echo "HATA: 404 beklenirdi"; exit 1; }; echo "OK: silinen ilan 404"
