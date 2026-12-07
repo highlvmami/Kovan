@@ -54,4 +54,25 @@ echo "== SIFIRLA"
 T=$(token /Admin/Dashboard/Database)
 curl -fs -o /dev/null -c "$JAR" -b "$JAR" -X POST "$BASE/Admin/Dashboard/ResetDatabase" --data-urlencode "__RequestVerificationToken=$T"
 rows > /dev/null; echo "satır sayısı: $(grep -o '"id":[0-9]*' /tmp/rows.json | wc -l)"; head -c 1500 /tmp/rows.json; echo
+# Ekran görüntüleri (Chrome varsa): bir ilan ekleyip güncelle, sonra sayfaları çek
+if command -v google-chrome > /dev/null; then
+  T=$(token /Market/Listings/Create)
+  LOC=$(curl -s -o /dev/null -w "%{redirect_url}" -c "$JAR" -b "$JAR" -X POST "$BASE/Market/Listings/Create" \
+    --data-urlencode "__RequestVerificationToken=$T" --data-urlencode "Type=Sale" --data-urlencode "Title=Algoritmalar Ders Kitabı" \
+    --data-urlencode "Description=Cormen, 3. baskı. Birkaç sayfada not var." --data-urlencode "Category=CourseMaterial" \
+    --data-urlencode "Condition=İyi" --data-urlencode "CourseCode=YZM 2116" --data-urlencode "Price=250")
+  ID=${LOC##*/}
+  T=$(token "/Market/Listings/Edit/$ID")
+  curl -fs -o /dev/null -c "$JAR" -b "$JAR" -X POST "$BASE/Market/Listings/Edit/$ID" \
+    --data-urlencode "__RequestVerificationToken=$T" --data-urlencode "Id=$ID" --data-urlencode "Type=Sale" --data-urlencode "Title=Algoritmalar Ders Kitabı" \
+    --data-urlencode "Description=Cormen, 3. baskı. Birkaç sayfada not var." --data-urlencode "Category=CourseMaterial" \
+    --data-urlencode "Condition=Çok iyi" --data-urlencode "CourseCode=YZM 2116" --data-urlencode "Price=200"
+  mkdir -p shots
+  shot() { google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=$3 --virtual-time-budget=4000 --screenshot="shots/$2.png" "$BASE$1" 2>/dev/null || true; }
+  shot /Admin/Dashboard/Database db 1500,1100
+  shot "/Market/Listings/Details/$ID" detay 1300,1000
+  shot "/Market/Listings/Edit/$ID" duzenle 1300,1100
+  shot /Admin/Dashboard/Database db-mobil 420,1400
+  ls -la shots
+fi
 echo "TÜM ADIMLAR BAŞARILI"

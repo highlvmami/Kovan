@@ -17,3 +17,10 @@ jobs:
         run: dotnet build Kovan/Kovan.csproj -c Release -warnaserror:false
       - name: Çalıştır ve CRUD akışını dene
         run: bash .github/scripts/smoke-test.sh
+      - name: Ekran görüntülerini sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekran-goruntuleri
+          path: shots/
+          if-no-files-found: ignore
