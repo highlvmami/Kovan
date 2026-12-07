@@ -75,6 +75,5 @@ if command -v google-chrome > /dev/null; then
   shot "/Market/Listings/Edit/$ID" duzenle 1300,1100
   shot /Admin/Dashboard/Database db-mobil 420,1400
   ls -la shots
-  for f in shots/db*.png; do echo "B64START $f"; base64 -w 3000 "$f"; echo "B64END"; done
 fi
 echo "TÜM ADIMLAR BAŞARILI"
