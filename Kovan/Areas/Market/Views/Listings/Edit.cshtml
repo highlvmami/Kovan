@@ -1,0 +1,114 @@
+@* ===== [VIEW] İlanı Düzenle formu · Controller: ListingsController → Edit(id) · Adres: /Market/Listings/Edit/1 ===== *@
+@*
+    [CRUD - GÜNCELLEME] MARKET – İLANI DÜZENLE
+    İlan Ver formunun aynısı; fark: alanlar veritabanındaki değerlerle DOLU gelir ve
+    "Kaydet" denince yeni kayıt değil UPDATE "Listings" SET ... WHERE "Id" = @Model.Id çalışır.
+    Form elemanları yine HtmlHelper'larla üretilir; Id gizli alanla (Html.HiddenFor) taşınır.
+*@
+@model ListingEditViewModel
+@{
+    ViewData["Title"] = "İlanı Düzenle";
+}
+
+@* ===== [PARTIAL VIEW] _PageHeader → sayfa başlığı; veriyi bu sayfa model="..." ile verir (Views/Shared/Partials/_PageHeader.cshtml) ===== *@
+<partial name="_PageHeader" model='new PageHeaderViewModel { Title = "İlanı Düzenle", Subtitle = $"İlan #{Model.Id} · Değişiklikler kaydedilince veritabanında güncellenir.", Icon = "bi-pencil-square", ModuleName = "Market" }' />
+
+<section class="kv-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                @* [HTML HELPER] Html.BeginForm → <form method="post"> etiketini üretir. Bu formdaki bütün elemanlar HtmlHelper ile yazıldı *@
+                @using (Html.BeginForm("Edit", "Listings", new { area = "Market", id = Model.Id }, FormMethod.Post, false, new { @class = "kv-panel kv-listing-form", novalidate = "novalidate" }))
+                {
+                    @* [HTML HELPER] Html.AntiForgeryToken → gizli güvenlik token'ı (CSRF koruması) üretir *@
+                    @Html.AntiForgeryToken()
+                    @* [HTML HELPER] Html.HiddenFor → <input type="hidden"> : hangi ilanın güncelleneceğini (Id) taşır *@
+                    @Html.HiddenFor(m => m.Id)
+                    @* [HTML HELPER] Html.ValidationSummary → formun genel hata listesini üretir *@
+                    @Html.ValidationSummary(true, "", new { @class = "text-danger small" })
+
+                    <!-- İlan türü: her enum değeri için bir radio button -->
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.Type, new { @class = "form-label" })
+                        <div class="kv-type-picker">
+                            @* [RAZOR] @foreach → Enum.GetValues<ListingType>() içindeki her öğe (t) için aşağıdaki HTML tekrar üretilir *@
+                            @foreach (var t in Enum.GetValues<ListingType>())
+                            {
+                                <label class="kv-type-option">
+                                    @* [HTML HELPER] Html.RadioButtonFor → <input type="radio"> seçenek üretir *@
+                                    @Html.RadioButtonFor(m => m.Type, t, new { id = $"Type_{t}" })
+                                    <span><i class="bi @t.ToIcon()"></i> @t.ToDisplay()</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.Title, new { @class = "form-label" })
+                        @* [HTML HELPER] Html.TextBoxFor → <input type="text"> kutusu üretir *@
+                        @Html.TextBoxFor(m => m.Title, new { @class = "form-control", placeholder = "Ör. Veri Tabanı ders notları", maxlength = "80" })
+                        @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.Description, new { @class = "form-label" })
+                        @* [HTML HELPER] Html.TextAreaFor → <textarea> (çok satırlı metin) üretir *@
+                        @Html.TextAreaFor(m => m.Description, 4, 0, new { @class = "form-control", placeholder = "Ürünün durumu, teslim şekli, hangi derste işe yarar...", maxlength = "500" })
+                        @Html.ValidationMessageFor(m => m.Description, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            @Html.LabelFor(m => m.Category, new { @class = "form-label" })
+                            @* [HTML HELPER] Html.DropDownListFor → <select> açılır liste üretir *@
+                            @Html.DropDownListFor(m => m.Category, ListingCreateViewModel.CategoryOptions, new { @class = "form-select" })
+                        </div>
+                        <div class="col-sm-6">
+                            @Html.LabelFor(m => m.Condition, new { @class = "form-label" })
+                            @* [HTML HELPER] Html.DropDownListFor → <select> açılır liste üretir *@
+                            @Html.DropDownListFor(m => m.Condition, ListingCreateViewModel.ConditionOptions, new { @class = "form-select" })
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            @Html.LabelFor(m => m.CourseCode, new { @class = "form-label" })
+                            @* [HTML HELPER] Html.TextBoxFor → <input type="text"> kutusu üretir *@
+                            @Html.TextBoxFor(m => m.CourseCode, new { @class = "form-control", placeholder = "Ör. YZM 3215" })
+                            @Html.ValidationMessageFor(m => m.CourseCode, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-sm-6" id="priceGroup">
+                            @Html.LabelFor(m => m.Price, new { @class = "form-label" })
+                            @* [HTML HELPER] Html.TextBoxFor → type="number" verdiğimiz için sayı kutusu üretir *@
+                            @Html.TextBoxFor(m => m.Price, new { @class = "form-control", type = "number", min = "1", step = "1", placeholder = "Ödünçte boş bırak" })
+                            @Html.ValidationMessageFor(m => m.Price, "", new { @class = "text-danger small" })
+                            <small class="kv-muted d-block mt-1">Açık artırmada başlangıç fiyatıdır; artırma 3 gün sürer.</small>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end">
+                        @* [HTML HELPER] Html.ActionLink → <a href> bağlantısı üretir *@
+                        @Html.ActionLink("Vazgeç", "Details", "Listings", new { area = "Market", id = Model.Id }, new { @class = "btn kv-btn-outline" })
+                        <button type="submit" class="btn kv-btn-primary"><i class="bi bi-check2-circle"></i> Değişiklikleri Kaydet</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // Ödünç seçilince fiyat alanını gizle (ödünç ilanlar ücretsizdir)
+        (function () {
+            const group = document.getElementById('priceGroup');
+            const radios = document.querySelectorAll('input[name="Type"]');
+            const sync = () => {
+                const lend = document.getElementById('Type_Lend').checked;
+                group.classList.toggle('d-none', lend);
+            };
+            radios.forEach(r => r.addEventListener('change', sync));
+            sync();
+        })();
+    </script>
+}

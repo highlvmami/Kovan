@@ -7,7 +7,9 @@
 // ============================================================================
 
 using Kovan.Core.Extensions;
+using Kovan.Data.Seed;
 using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.Data.Sqlite;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,9 +32,19 @@ builder.Services.Configure<RazorViewEngineOptions>(options =>
 // Kovan'ın iş mantığı servisleri (Core katmanı).
 // Faz 1'de örnek veri servisleri kullanılır; Faz 2'de SADECE bu metodun içi
 // EF Core servisleriyle değiştirilecek, Controller'lara dokunulmayacak.
-builder.Services.AddKovanServices();
+// [VERİTABANI] kovan.db dosyası proje klasöründe (Kovan/kovan.db) oluşur.
+// Göreli yol, uygulamanın nereden başlatıldığından bağımsız olsun diye tam yola çevrilir.
+var dbBuilder = new SqliteConnectionStringBuilder(
+    builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=kovan.db");
+if (!Path.IsPathRooted(dbBuilder.DataSource))
+    dbBuilder.DataSource = Path.Combine(builder.Environment.ContentRootPath, dbBuilder.DataSource);
+
+builder.Services.AddKovanServices(dbBuilder.ToString());
 
 var app = builder.Build();
+
+// [VERİTABANI] Açılışta veritabanını oluştur (yoksa) ve boşsa örnek ilanları yaz.
+await DbSeeder.InitializeAsync(app.Services);
 
 // ---------------------------------------------------------------------------
 // 2) MIDDLEWARE HATTI

@@ -2,8 +2,8 @@
 
   <!--
     KOVAN 🐝 – Modüler Kampüs Platformu
-    Faz 1: Henüz harici NuGet paketi yok.
-    Faz 2'de buraya EF Core (Sqlite), Identity ve Design paketleri eklenecek.
+    Sunum 3: EF Core + SQLite eklendi (Market ilanları gerçek veritabanında).
+    Identity ve Design paketleri ileriki fazlarda eklenecek.
   -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -11,5 +11,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Kovan</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- [VERİTABANI] EF Core'un SQLite sağlayıcısı: kovan.db dosyasına okur/yazar -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.11" />
+  </ItemGroup>
 
 </Project>

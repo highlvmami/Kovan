@@ -120,3 +120,33 @@ public class ListingCreateViewModel : IValidatableObject
         OwnerId = ownerId
     };
 }
+
+/// <summary>
+/// [CRUD - GÜNCELLEME] Market/Listings/Edit formu ("İlanı Düzenle").
+/// İlan Ver formundaki tüm alanları ve doğrulama kurallarını miras alır; üstüne ilanın Id'sini taşır.
+/// </summary>
+public class ListingEditViewModel : ListingCreateViewModel
+{
+    public int Id { get; set; }
+
+    /// <summary>Veritabanındaki ilanı forma doldurur (Entity → ViewModel).</summary>
+    public static ListingEditViewModel FromEntity(Listing l) => new()
+    {
+        Id = l.Id,
+        Title = l.Title,
+        Description = l.Description,
+        Type = l.Type,
+        Category = l.Category,
+        CourseCode = l.CourseCode,
+        Price = l.Price,
+        Condition = l.Condition
+    };
+
+    /// <summary>Formdan gelen yeni değerlerle güncellenecek ilanı üretir (ViewModel → Entity).</summary>
+    public Listing ToUpdatedEntity()
+    {
+        var listing = ToEntity(ownerId: 0);   // sahibi değişmez; servis OwnerId'ye dokunmaz
+        listing.Id = Id;
+        return listing;
+    }
+}

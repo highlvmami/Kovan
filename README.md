@@ -72,7 +72,9 @@ Bilgisayarında sadece .NET 10 varsa (PowerShell):
 $env:DOTNET_ROLL_FORWARD="Major"; dotnet run --project Kovan
 ```
 
-> Veriler şimdilik bellekte tutulur. Uygulama yeniden başlayınca formdan eklenen ilanlar ve profil değişiklikleri silinir (Faz 2'de veritabanı geliyor).
+> **Market ilanları SQLite veritabanında** (`Kovan/kovan.db`) tutulur; dosya ilk açılışta otomatik oluşur ve örnek ilanlarla dolar.
+> İlan ekleme, düzenleme ve silme kalıcıdır. Veritabanını canlı izlemek için: **Yönetim → Canlı Veritabanı** (`/Admin/Dashboard/Database`).
+> Diğer modüller (etkinlik, oda, yolculuk, profil) şimdilik bellekteki örnek veriyle çalışır.
 
 ## Proje yapısı
 
@@ -88,7 +90,7 @@ Kovan/
 ├── Controllers/      Ana sayfa, Giriş/Kayıt, Profil
 ├── Views/            Genel sayfalar ve ortak _Layout
 ├── Core/             Entity'ler, servis arayüzleri ve servisler
-├── Data/             Örnek veri (Faz 2'de veritabanı)
+├── Data/             AppDbContext (EF Core + SQLite), seed, SQL günlüğü, örnek veri
 ├── Hubs/             SignalR (Faz 4)
 ├── ViewComponents/   Bildirim zili, Kampüste yeni ilanlar
 └── wwwroot/          CSS (her modülün kendi dosyası), JS, görseller
@@ -98,7 +100,8 @@ Kovan/
 
 - [x] **Faz 1 · İskelet:** Area yapısı, tema, 8 controller ve 18 sayfa, örnek veri servisleri
 - [x] **Sunum 2:** HtmlHelpers ile İlan Ver ve Profili Düzenle formları, `LatestListings` ViewComponent'i ([ayrıntılar](docs/SUNUM-2.md))
-- [ ] **Faz 2 · Veritabanı:** EF Core + SQLite, migration, seed data, Identity ile giriş
+- [x] **Sunum 3:** EF Core + SQLite; ilan **ekleme / güncelleme / silme** ve **Canlı Veritabanı** sayfası ([ayrıntılar](docs/SUNUM-3.md))
+- [ ] **Faz 2 · Veritabanı (devamı):** diğer modüllerin tabloları, migration, Identity ile giriş
 - [ ] **Faz 3 · İşlevler:** ilan, etkinlik ve yolculuk ekleme/düzenleme, iş kuralları
 - [ ] **Faz 4 · Canlı:** SignalR ile sohbet, canlı teklif ve bildirim, artırmayı kapatan arka plan görevi
 - [ ] **Faz 5 · Son dokunuşlar:** admin paneli, güven puanı, şikâyet ve moderasyon
@@ -109,5 +112,6 @@ Kovan/
 - **Arayüz arkasında servisler:** Servisler Dependency Injection ile gelir. Şu an örnek veriyle çalışıyorlar; Faz 2'de veritabanı servisleriyle değiştirilecekler ve sayfalara hiç dokunulmayacak.
 - **ViewModel:** Sayfalara veritabanı nesneleri değil, sayfaya özel ViewModel'ler gider.
 - **Tekrar kullanılan parçalar:** İlan kartı, etkinlik kartı, sayfa başlığı ve boş durum partial; bildirim zili ve "Kampüste yeni ilanlar" ViewComponent olarak yazıldı. Kullanıldıkları yerler kodda `[PARTIAL VIEW]` ve `[VIEW COMPONENT]` yorumlarıyla işaretli.
+- **Ekle / Güncelle / Sil:** İlan Ver (`INSERT`), ilan detayındaki **Düzenle** (`UPDATE`) ve **Sil** (`DELETE`) EF Core ile `kovan.db`'ye yazar. **Canlı Veritabanı** sayfası tabloyu 1,5 sn'de bir doğrudan SQL ile okur; yeni satırı yeşil, değişen hücreyi sarı, silineni kırmızı gösterir ve çalışan SQL komutlarını listeler.
 - **HtmlHelpers ile formlar:** Market → İlan Ver (`/Market/Listings/Create`) ve Profili Düzenle formları `Html.TextBoxFor`, `Html.DropDownListFor` gibi HtmlHelper'larla yazıldı. Girilen ilan ana sayfada, Market'te, profilde, yan sütundaki ViewComponent'te ve bildirim zilinde görünür.
 - **Tasarım:** Bal sarısı, antrasit ve krem renkler, petek motifleri, Poppins fontu. Tüm sayfalar telefonda, tablette ve masaüstünde düzgün görünür.

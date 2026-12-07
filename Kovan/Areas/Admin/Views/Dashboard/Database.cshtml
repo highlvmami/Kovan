@@ -1,0 +1,208 @@
+@* ===== [VIEW] Canlı Veritabanı · Controller: DashboardController → Database() · Adres: /Admin/Dashboard/Database ===== *@
+@*
+    [VERİTABANI] SUNUM SAYFASI
+    Sol: Listings tablosu, kovan.db dosyasından düz SQL ile okunur (SELECT ... FROM "Listings").
+    Sağ: EF Core'un veritabanına gönderdiği son INSERT / UPDATE / DELETE komutları.
+    Sayfa her 1,5 saniyede DatabaseData action'ından yeni veriyi çeker (fetch + JSON);
+    yeni eklenen satır YEŞİL, güncellenen hücre SARI, silinen satır KIRMIZI yanar.
+    Sunumda: bu sayfayı bir pencerede, Market'i yanındaki pencerede aç.
+*@
+@model DatabaseViewModel
+@{
+    ViewData["Title"] = "Canlı Veritabanı";
+}
+
+@* ===== [PARTIAL VIEW] _PageHeader → sayfa başlığı ===== *@
+<partial name="_PageHeader" model='new PageHeaderViewModel { Title = "Canlı Veritabanı", Subtitle = "Market ilanlarının veritabanındaki hâli. Ekle, düzenle, sil; değişiklik burada anında görünür.", Icon = "bi-database", ModuleName = "Yönetim" }' />
+
+<section class="kv-section">
+    <div class="container-fluid kv-db-container">
+        <div class="kv-admin-nav mb-4">
+            <a asp-action="Index"><i class="bi bi-speedometer2"></i> Pano</a>
+            <a asp-action="Users"><i class="bi bi-people"></i> Kullanıcılar</a>
+            <a class="active" asp-action="Database"><i class="bi bi-database"></i> Canlı Veritabanı</a>
+        </div>
+
+        <!-- Bağlantı bilgisi -->
+        <div class="kv-panel kv-db-info mb-4">
+            <div class="kv-db-info-item">
+                <small>Veritabanı</small>
+                <strong><i class="bi bi-hdd"></i> SQLite · EF Core 8</strong>
+            </div>
+            <div class="kv-db-info-item flex-grow-1">
+                <small>Dosya</small>
+                <code class="kv-db-path">@Model.DatabasePath</code>
+            </div>
+            <div class="kv-db-info-item">
+                <small>Tablo</small>
+                <strong>Listings · <span id="rowCount">@Model.Rows.Count</span> satır</strong>
+            </div>
+            <div class="kv-db-info-item">
+                <small>Son okuma</small>
+                <strong><span class="kv-live-dot" id="liveDot"></span> <span id="readAt">–</span></strong>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn kv-btn-outline btn-sm" id="pauseBtn"><i class="bi bi-pause-fill"></i> Durdur</button>
+                <form asp-action="ResetDatabase" method="post" onsubmit="return confirm('Listings tablosu boşaltılıp örnek ilanlarla yeniden doldurulacak. Devam?');">
+                    <button type="submit" class="btn kv-btn-danger btn-sm"><i class="bi bi-arrow-counterclockwise"></i> Sıfırla</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- SOL: tablo -->
+            <div class="col-xxl-9">
+                <div class="kv-panel p-0 overflow-hidden">
+                    <div class="kv-db-sql"><span>SQL</span> <code>@Model.SelectSql</code></div>
+                    <div class="table-responsive">
+                        <table class="table kv-table kv-db-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Id</th>
+                                    <th>Title</th>
+                                    <th>Type</th>
+                                    <th>Category</th>
+                                    <th>CourseCode</th>
+                                    <th>Price</th>
+                                    <th>Condition</th>
+                                    <th>OwnerId</th>
+                                    <th>CreatedAt</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dbRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <p class="kv-muted small mt-2 mb-0">
+                    <span class="kv-db-legend new"></span> yeni eklendi (INSERT) ·
+                    <span class="kv-db-legend changed"></span> güncellendi (UPDATE) ·
+                    <span class="kv-db-legend deleted"></span> silindi (DELETE)
+                </p>
+            </div>
+
+            <!-- SAĞ: SQL günlüğü -->
+            @* Yarım ekranda (yan yana pencere) günlük tablonun ÜSTÜNDE görünsün *@
+            <div class="col-xxl-3 order-first order-xxl-last">
+                <div class="kv-panel kv-db-log-panel">
+                    <h2 class="h6 mb-3"><i class="bi bi-terminal"></i> Veritabanına giden son komutlar</h2>
+                    <ol class="kv-db-log" id="dbLog"></ol>
+                </div>
+            </div>
+        </div>
+
+        @* Silme formu için güvenlik token'ı (JS bu değeri kullanır) *@
+        <form id="tokenForm">@Html.AntiForgeryToken()</form>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            const dataUrl = '@Url.Action("DatabaseData")';
+            const detailsUrl = '@Url.Action("Details", "Listings", new { area = "Market" })';
+            const editUrl = '@Url.Action("Edit", "Listings", new { area = "Market" })';
+            const deleteUrl = '@Url.Action("Delete", "Listings", new { area = "Market" })';
+            const selfUrl = '@Url.Action("Database")';
+            const columns = ['title', 'type', 'category', 'courseCode', 'price', 'condition', 'ownerId', 'createdAt'];
+
+            const tbody = document.getElementById('dbRows');
+            const logList = document.getElementById('dbLog');
+            const dot = document.getElementById('liveDot');
+            let previous = null;          // id → satır (bir önceki okuma)
+            let ghosts = [];              // silinen satırlar kısa süre kırmızı görünsün
+            let paused = false;
+
+            const esc = v => (v === null || v === undefined || v === '')
+                ? '<span class="kv-null">NULL</span>'
+                : String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+            function rowHtml(r, cls, changed) {
+                const cells = columns.map(c =>
+                    `<td data-label="${c}" class="${changed && changed.has(c) ? 'cell-changed' : ''}">${esc(r[c])}</td>`).join('');
+                const actions = cls === 'row-deleted' ? '<td class="text-end"><span class="kv-muted small">silindi</span></td>' :
+                    `<td class="text-end text-nowrap">
+                        <a class="kv-db-act" href="${detailsUrl}/${r.id}" target="kovan-app" title="İlanı aç"><i class="bi bi-box-arrow-up-right"></i></a>
+                        <a class="kv-db-act" href="${editUrl}/${r.id}" target="kovan-app" title="Düzenle"><i class="bi bi-pencil-square"></i></a>
+                        <button class="kv-db-act danger" data-delete="${r.id}" title="Sil"><i class="bi bi-trash3"></i></button>
+                     </td>`;
+                return `<tr class="${cls || ''}"><td data-label="Id"><strong>#${r.id}</strong></td>${cells}${actions}</tr>`;
+            }
+
+            const flashNew = new Map();       // id → bitiş zamanı
+            const flashChanged = new Map();   // id → { until, cols }
+
+            function render(data) {
+                const now = Date.now();
+                const current = new Map(data.rows.map(r => [r.id, r]));
+
+                // Bir önceki okumayla karşılaştır: yeni / değişen / silinen satırları bul
+                if (previous) {
+                    for (const [id, r] of previous)
+                        if (!current.has(id)) ghosts.push({ row: r, until: now + 6000 });
+                    for (const [id, r] of current) {
+                        const before = previous.get(id);
+                        if (!before) { flashNew.set(id, now + 6000); continue; }
+                        const cols = columns.filter(c => String(before[c]) !== String(r[c]));
+                        if (cols.length) flashChanged.set(id, { until: now + 6000, cols: new Set(cols) });
+                    }
+                }
+                ghosts = ghosts.filter(g => g.until > now && !current.has(g.row.id));
+
+                const all = [...data.rows, ...ghosts.map(g => g.row)].sort((a, b) => b.id - a.id);
+                const html = all.map(r => {
+                    if (!current.has(r.id)) return rowHtml(r, 'row-deleted');
+                    if ((flashNew.get(r.id) || 0) > now) return rowHtml(r, 'row-new');
+                    const ch = flashChanged.get(r.id);
+                    if (ch && ch.until > now) return rowHtml(r, 'row-changed', ch.cols);
+                    return rowHtml(r, '');
+                }).join('');
+
+                tbody.innerHTML = html || '<tr><td colspan="10" class="text-center kv-muted py-4">Tablo boş.</td></tr>';
+                previous = current;
+
+                document.getElementById('rowCount').textContent = data.rows.length;
+                document.getElementById('readAt').textContent = data.readAt;
+
+                logList.innerHTML = data.log.length
+                    ? data.log.map(e => `<li class="kind-${e.kind.toLowerCase()}"><div class="kv-db-log-head"><span class="kv-db-kind">${e.kind}</span><small>#${e.no} · ${e.at}</small></div><code>${esc(e.sql)}</code></li>`).join('')
+                    : '<li class="kv-muted small">Henüz komut yok. Market\'te bir ilan ekle, düzenle ya da sil.</li>';
+
+                dot.classList.remove('pulse'); void dot.offsetWidth; dot.classList.add('pulse');
+            }
+
+            async function refresh() {
+                if (paused) return;
+                try {
+                    const res = await fetch(dataUrl, { cache: 'no-store' });
+                    if (res.ok) render(await res.json());
+                    dot.classList.remove('offline');
+                } catch { dot.classList.add('offline'); }
+            }
+
+            // Tablodan silme: ilan silme action'ına POST gönderir, sonra bu sayfaya döner.
+            tbody.addEventListener('click', e => {
+                const btn = e.target.closest('[data-delete]');
+                if (!btn) return;
+                const id = btn.dataset.delete;
+                if (!confirm(`#${id} numaralı ilan veritabanından silinecek. Emin misin?`)) return;
+                const form = document.createElement('form');
+                form.method = 'post';
+                form.action = `${deleteUrl}/${id}`;
+                form.innerHTML = document.getElementById('tokenForm').innerHTML +
+                    `<input type="hidden" name="returnUrl" value="${selfUrl}">`;
+                document.body.appendChild(form);
+                form.submit();
+            });
+
+            document.getElementById('pauseBtn').addEventListener('click', e => {
+                paused = !paused;
+                e.currentTarget.innerHTML = paused ? '<i class="bi bi-play-fill"></i> Devam' : '<i class="bi bi-pause-fill"></i> Durdur';
+                if (!paused) refresh();
+            });
+
+            render({ readAt: '@DateTime.Now.ToString("HH:mm:ss")', rows: @Html.Raw(Json.Serialize(Model.Rows)), log: @Html.Raw(Json.Serialize(Model.Log.Select(e => new { e.No, at = e.At.ToString("HH:mm:ss"), e.Kind, e.Sql }))) });
+            setInterval(refresh, 1500);
+        })();
+    </script>
+}

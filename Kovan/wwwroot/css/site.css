@@ -217,6 +217,30 @@ a { color: inherit; }
 .kv-btn-outline:hover { background: var(--kv-dark); color: var(--kv-honey); }
 .btn-sm.kv-btn-primary, .btn-sm.kv-btn-outline { padding: .35rem .9rem; font-size: .85rem; }
 
+/* [CRUD] Sil butonu ve ikon butonu (ilan detayı, canlı veritabanı sayfası) */
+.kv-btn-danger {
+    background: transparent;
+    color: var(--kv-danger);
+    font-weight: 500;
+    border: 2px solid var(--kv-danger);
+    border-radius: 999px;
+    padding: .5rem 1.2rem;
+    transition: all var(--kv-transition);
+}
+.kv-btn-danger:hover, .kv-btn-danger:focus { background: var(--kv-danger); color: #fff; }
+.kv-btn-danger i { margin-right: .3rem; }
+.btn-sm.kv-btn-danger { padding: .3rem .8rem; font-size: .82rem; }
+.kv-btn-ghost {
+    background: var(--kv-honey-soft);
+    color: var(--kv-dark);
+    border: none;
+    border-radius: 999px;
+    padding: .55rem .9rem;
+}
+.kv-btn-ghost:hover { background: var(--kv-honey-light); color: var(--kv-dark); }
+.kv-crud-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+.kv-crud-actions form { margin: 0; }
+
 .kv-badge {
     display: inline-flex;
     align-items: center;
